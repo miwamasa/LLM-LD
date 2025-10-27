@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM-LD Interactive Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            font-family: 'Courier New', monospace;
+            min-height: 300px;
+            resize: vertical;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .secondary-btn {
+            background: linear-gradient(135deg, #868f96 0%, #596164 100%);
+        }
+
+        .result-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 200px;
+            border: 2px solid #e0e0e0;
+            margin-top: 15px;
+        }
+
+        .result-panel.success {
+            border-color: #4caf50;
+        }
+
+        .result-panel.error {
+            border-color: #f44336;
+        }
+
+        .result-content {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .status-badge.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-badge.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status-badge.warning {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .sample-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .sample-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .sample-card h3 {
+            font-size: 14px;
+            margin-bottom: 5px;
+            color: #667eea;
+        }
+
+        .sample-card p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .validation-results {
+            margin-top: 10px;
+        }
+
+        .validation-item {
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .validation-item.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .validation-item.warning {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 LLM-LD Interactive Demo</h1>
+            <p>Language Model Linked Data - Next Generation Data Format for LLMs</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Panel: Editor & Samples -->
+            <div class="panel">
+                <h2><span class="icon">📝</span> LLM-LD Editor</h2>
+
+                <div class="form-group">
+                    <label>Sample Templates</label>
+                    <div class="samples-grid" id="samplesGrid">
+                        <div class="sample-card" data-sample="basic">
+                            <h3>Basic Text Generation</h3>
+                            <p>Simple prompt example</p>
+                        </div>
+                        <div class="sample-card" data-sample="sentiment">
+                            <h3>Sentiment Analysis</h3>
+                            <p>With type system</p>
+                        </div>
+                        <div class="sample-card" data-sample="weather">
+                            <h3>Function Calling</h3>
+                            <p>Weather query</p>
+                        </div>
+                        <div class="sample-card" data-sample="email">
+                            <h3>Few-Shot Learning</h3>
+                            <p>Email classification</p>
+                        </div>
+                        <div class="sample-card" data-sample="battery">
+                            <h3>Battery Analysis</h3>
+                            <p>Product review</p>
+                        </div>
+                        <div class="sample-card" data-sample="research">
+                            <h3>Multi-Step Research</h3>
+                            <p>Complex task</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="llmldInput">LLM-LD JSON</label>
+                    <textarea id="llmldInput" placeholder="Enter or paste your LLM-LD JSON here..."></textarea>
+                    <div class="help-text">
+                        Edit the LLM-LD JSON or load a sample from above
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="validateBtn">✓ Validate</button>
+                    <button id="parseBtn" class="secondary-btn">🔍 Parse</button>
+                    <button id="clearBtn" class="secondary-btn">🗑️ Clear</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Execution & Results -->
+            <div class="panel">
+                <h2><span class="icon">⚙️</span> Execution & Results</h2>
+
+                <div class="form-group">
+                    <label for="providerSelect">LLM Provider</label>
+                    <select id="providerSelect">
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic (Claude)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="apiKeyInput">API Key</label>
+                    <input type="password" id="apiKeyInput" placeholder="Enter your API key">
+                    <div class="help-text">
+                        Your API key is stored locally and never sent to our servers
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="modelSelect">Model</label>
+                    <select id="modelSelect">
+                        <option value="gpt-4">GPT-4</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                        <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button id="executeBtn">▶️ Execute with LLM</button>
+                    <button id="testConnectionBtn" class="secondary-btn">🔌 Test Connection</button>
+                </div>
+
+                <!-- Tabs for different views -->
+                <div class="tabs">
+                    <button class="tab active" data-tab="result">Result</button>
+                    <button class="tab" data-tab="validation">Validation</button>
+                    <button class="tab" data-tab="parsed">Parsed Data</button>
+                    <button class="tab" data-tab="stats">Statistics</button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-content active" id="result-tab">
+                    <div class="result-panel" id="resultPanel">
+                        <div class="result-content" id="resultContent">
+                            Results will appear here...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="validation-tab">
+                    <div class="result-panel" id="validationPanel">
+                        <div id="validationResults">
+                            Validation results will appear here...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="parsed-tab">
+                    <div class="result-panel" id="parsedPanel">
+                        <div class="result-content" id="parsedContent">
+                            Parsed data will appear here...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="stats-tab">
+                    <div class="stats" id="statsContent">
+                        <div class="stat-item">
+                            <div class="stat-value" id="statRequests">0</div>
+                            <div class="stat-label">Total Requests</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statTokens">0</div>
+                            <div class="stat-label">Total Tokens</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statCost">$0.00</div>
+                            <div class="stat-label">Estimated Cost</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>LLM-LD v0.1 - Language Model Linked Data | <a href="../documents/LLM-LD Specification v0.1.md" target="_blank">Specification</a> | <a href="https://github.com" target="_blank">GitHub</a></p>
+        </footer>
+    </div>
+
+    <!-- Load our libraries -->
+    <script src="../src/parser.js"></script>
+    <script src="../src/validator.js"></script>
+    <script src="../src/generator.js"></script>
+    <script src="../src/llm-adapter.js"></script>
+
+    <script>
+        // Application State
+        const app = {
+            parser: new LLMLDParser({ strict: false, validateOnParse: false }),
+            validator: new LLMLDValidator({ strict: false, checkRecommended: true }),
+            generator: null,
+            adapter: null,
+            currentParsed: null
+        };
+
+        // Sample Data
+        const samples = {
+            basic: '../samples/01-basic-text-generation.json',
+            sentiment: '../samples/02-sentiment-analysis.json',
+            weather: '../samples/03-function-calling-weather.json',
+            email: '../samples/04-few-shot-email-classification.json',
+            battery: '../samples/05-battery-analysis.json',
+            research: '../samples/06-multi-step-research.json'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            setupEventListeners();
+            updateModelOptions();
+        });
+
+        // Event Listeners
+        function setupEventListeners() {
+            // Sample cards
+            document.querySelectorAll('.sample-card').forEach(card => {
+                card.addEventListener('click', () => loadSample(card.dataset.sample));
+            });
+
+            // Buttons
+            document.getElementById('validateBtn').addEventListener('click', validateLLMLD);
+            document.getElementById('parseBtn').addEventListener('click', parseLLMLD);
+            document.getElementById('clearBtn').addEventListener('click', clearEditor);
+            document.getElementById('executeBtn').addEventListener('click', executeLLMLD);
+            document.getElementById('testConnectionBtn').addEventListener('click', testConnection);
+
+            // Provider change
+            document.getElementById('providerSelect').addEventListener('change', updateModelOptions);
+
+            // API Key save
+            document.getElementById('apiKeyInput').addEventListener('blur', saveSettings);
+
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+            });
+        }
+
+        // Load Sample
+        async function loadSample(sampleName) {
+            try {
+                const response = await fetch(samples[sampleName]);
+                const json = await response.json();
+                document.getElementById('llmldInput').value = JSON.stringify(json, null, 2);
+                showMessage('Sample loaded successfully', 'success');
+            } catch (error) {
+                showMessage('Failed to load sample: ' + error.message, 'error');
+            }
+        }
+
+        // Validate
+        function validateLLMLD() {
+            const input = document.getElementById('llmldInput').value;
+
+            try {
+                const parsed = app.parser.parse(input);
+                if (!parsed) {
+                    throw new Error('Failed to parse LLM-LD');
+                }
+
+                const isValid = app.validator.validate(parsed);
+                const report = app.validator.getReport();
+
+                // Display validation results
+                displayValidation(report);
+                switchTab('validation');
+
+                if (isValid) {
+                    showMessage('✓ Validation passed!', 'success');
+                } else {
+                    showMessage(`⚠ Validation failed with ${report.errorCount} error(s)`, 'error');
+                }
+            } catch (error) {
+                showMessage('Validation error: ' + error.message, 'error');
+                displayValidation({ valid: false, errors: [{ message: error.message }], warnings: [] });
+                switchTab('validation');
+            }
+        }
+
+        // Parse
+        function parseLLMLD() {
+            const input = document.getElementById('llmldInput').value;
+
+            try {
+                app.currentParsed = app.parser.parse(input);
+                if (!app.currentParsed) {
+                    throw new Error('Failed to parse LLM-LD');
+                }
+
+                // Display parsed data
+                document.getElementById('parsedContent').textContent = JSON.stringify(app.currentParsed, null, 2);
+                document.getElementById('parsedPanel').className = 'result-panel success';
+                switchTab('parsed');
+
+                showMessage('✓ Parsing successful!', 'success');
+            } catch (error) {
+                document.getElementById('parsedContent').textContent = 'Error: ' + error.message;
+                document.getElementById('parsedPanel').className = 'result-panel error';
+                showMessage('Parse error: ' + error.message, 'error');
+            }
+        }
+
+        // Execute with LLM
+        async function executeLLMLD() {
+            const executeBtn = document.getElementById('executeBtn');
+            const provider = document.getElementById('providerSelect').value;
+            const apiKey = document.getElementById('apiKeyInput').value;
+            const model = document.getElementById('modelSelect').value;
+
+            if (!apiKey) {
+                showMessage('Please enter your API key', 'error');
+                return;
+            }
+
+            const input = document.getElementById('llmldInput').value;
+
+            try {
+                // Parse first
+                app.currentParsed = app.parser.parse(input);
+                if (!app.currentParsed) {
+                    throw new Error('Failed to parse LLM-LD');
+                }
+
+                // Create generator and adapter
+                app.generator = new LLMLDGenerator({ provider, model });
+                app.adapter = new LLMAdapter(provider, apiKey, { defaultModel: model, debug: false });
+
+                // Show loading
+                executeBtn.disabled = true;
+                executeBtn.innerHTML = '<span class="loading"></span> Executing...';
+
+                // Execute
+                const result = await app.adapter.execute(app.currentParsed, app.generator);
+
+                // Display result
+                displayResult(result);
+                switchTab('result');
+
+                // Update stats
+                updateStats();
+
+                showMessage('✓ Execution successful!', 'success');
+            } catch (error) {
+                displayResult({ success: false, error: error.message });
+                showMessage('Execution error: ' + error.message, 'error');
+            } finally {
+                executeBtn.disabled = false;
+                executeBtn.innerHTML = '▶️ Execute with LLM';
+            }
+        }
+
+        // Test Connection
+        async function testConnection() {
+            const provider = document.getElementById('providerSelect').value;
+            const apiKey = document.getElementById('apiKeyInput').value;
+
+            if (!apiKey) {
+                showMessage('Please enter your API key', 'error');
+                return;
+            }
+
+            const testBtn = document.getElementById('testConnectionBtn');
+            testBtn.disabled = true;
+            testBtn.innerHTML = '<span class="loading"></span> Testing...';
+
+            try {
+                const adapter = new LLMAdapter(provider, apiKey);
+                const result = await adapter.testConnection();
+
+                if (result.success) {
+                    showMessage(`✓ Connection to ${result.provider} successful!`, 'success');
+                } else {
+                    showMessage(`✗ Connection failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`✗ Connection failed: ${error.message}`, 'error');
+            } finally {
+                testBtn.disabled = false;
+                testBtn.innerHTML = '🔌 Test Connection';
+            }
+        }
+
+        // Display Functions
+        function displayValidation(report) {
+            const panel = document.getElementById('validationPanel');
+            const results = document.getElementById('validationResults');
+
+            let html = '';
+
+            if (report.valid) {
+                html += '<div class="status-badge success">✓ Valid</div>';
+            } else {
+                html += '<div class="status-badge error">✗ Invalid</div>';
+            }
+
+            if (report.errors && report.errors.length > 0) {
+                html += '<h3>Errors:</h3><div class="validation-results">';
+                report.errors.forEach(err => {
+                    html += `<div class="validation-item error">${err.code || 'ERROR'}: ${err.message}</div>`;
+                });
+                html += '</div>';
+            }
+
+            if (report.warnings && report.warnings.length > 0) {
+                html += '<h3>Warnings:</h3><div class="validation-results">';
+                report.warnings.forEach(warn => {
+                    html += `<div class="validation-item warning">${warn.code || 'WARNING'}: ${warn.message}</div>`;
+                });
+                html += '</div>';
+            }
+
+            results.innerHTML = html;
+            panel.className = report.valid ? 'result-panel success' : 'result-panel error';
+        }
+
+        function displayResult(result) {
+            const panel = document.getElementById('resultPanel');
+            const content = document.getElementById('resultContent');
+
+            if (result.success) {
+                content.textContent = JSON.stringify(result, null, 2);
+                panel.className = 'result-panel success';
+            } else {
+                content.textContent = 'Error: ' + (result.error || 'Unknown error');
+                panel.className = 'result-panel error';
+            }
+        }
+
+        function updateStats() {
+            if (!app.adapter) return;
+
+            const usage = app.adapter.getUsage();
+            document.getElementById('statRequests').textContent = usage.totalRequests;
+            document.getElementById('statTokens').textContent = usage.totalTokens.toLocaleString();
+            document.getElementById('statCost').textContent = '$' + usage.totalCost.toFixed(4);
+        }
+
+        // UI Functions
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.tab === tabName);
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === `${tabName}-tab`);
+            });
+        }
+
+        function clearEditor() {
+            document.getElementById('llmldInput').value = '';
+            showMessage('Editor cleared', 'success');
+        }
+
+        function showMessage(message, type) {
+            // Simple alert for now - could be improved with toast notifications
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function updateModelOptions() {
+            const provider = document.getElementById('providerSelect').value;
+            const modelSelect = document.getElementById('modelSelect');
+
+            const models = {
+                openai: [
+                    { value: 'gpt-4', label: 'GPT-4' },
+                    { value: 'gpt-4-turbo', label: 'GPT-4 Turbo' },
+                    { value: 'gpt-3.5-turbo', label: 'GPT-3.5 Turbo' }
+                ],
+                anthropic: [
+                    { value: 'claude-3-5-sonnet-20241022', label: 'Claude 3.5 Sonnet' },
+                    { value: 'claude-3-opus-20240229', label: 'Claude 3 Opus' },
+                    { value: 'claude-3-sonnet-20240229', label: 'Claude 3 Sonnet' }
+                ]
+            };
+
+            modelSelect.innerHTML = models[provider].map(m =>
+                `<option value="${m.value}">${m.label}</option>`
+            ).join('');
+        }
+
+        // Settings
+        function loadSettings() {
+            const apiKey = localStorage.getItem('llmld_apiKey');
+            const provider = localStorage.getItem('llmld_provider');
+
+            if (apiKey) document.getElementById('apiKeyInput').value = apiKey;
+            if (provider) document.getElementById('providerSelect').value = provider;
+        }
+
+        function saveSettings() {
+            localStorage.setItem('llmld_apiKey', document.getElementById('apiKeyInput').value);
+            localStorage.setItem('llmld_provider', document.getElementById('providerSelect').value);
+        }
+    </script>
+</body>
+</html>

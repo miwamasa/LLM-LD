@@ -1,0 +1,93 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "WeatherQuery",
+  "@id": "example:weather-1",
+  "@llmVersion": "0.1",
+  "name": "Weather Query with Function Calling",
+  "description": "Uses LLM function calling to get weather information",
+  "@prompt": {
+    "role": "user",
+    "content": "東京とニューヨークの現在の天気を教えてください。気温は摂氏で表示してください。"
+  },
+  "@functions": [
+    {
+      "name": "getWeather",
+      "description": "指定された都市の現在の天気情報を取得します",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "都市名（英語または日本語）"
+          },
+          "units": {
+            "type": "string",
+            "enum": ["celsius", "fahrenheit"],
+            "description": "温度の単位",
+            "default": "celsius"
+          },
+          "includesForecast": {
+            "type": "boolean",
+            "description": "週間予報を含めるかどうか",
+            "default": false
+          }
+        },
+        "required": ["city"]
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string" },
+          "temperature": { "type": "number" },
+          "condition": { "type": "string" },
+          "humidity": { "type": "number" },
+          "windSpeed": { "type": "number" },
+          "forecast": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": { "type": "string" },
+                "highTemp": { "type": "number" },
+                "lowTemp": { "type": "number" },
+                "condition": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "convertTemperature",
+      "description": "温度を異なる単位に変換します",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "変換する温度の値"
+          },
+          "from": {
+            "type": "string",
+            "enum": ["celsius", "fahrenheit", "kelvin"]
+          },
+          "to": {
+            "type": "string",
+            "enum": ["celsius", "fahrenheit", "kelvin"]
+          }
+        },
+        "required": ["value", "from", "to"]
+      }
+    }
+  ],
+  "@security": {
+    "allowedFunctions": ["getWeather", "convertTemperature"],
+    "maxTokens": 500,
+    "timeout": 60,
+    "sandbox": true
+  },
+  "@memory": {
+    "conversationId": "weather-conv-001",
+    "relevantContext": "ユーザーは旅行の計画を立てており、気候情報を比較している"
+  }
+}

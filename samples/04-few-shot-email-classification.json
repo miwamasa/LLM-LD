@@ -1,0 +1,124 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "EmailClassification",
+  "@id": "example:email-classifier-1",
+  "@llmVersion": "0.1",
+  "name": "Few-Shot Email Classification",
+  "description": "Classifies emails as spam/not spam using few-shot learning",
+  "@prompt": {
+    "role": "system",
+    "content": "あなたはメール分類の専門家です。以下の例を参考に、メールがスパムかどうかを判定してください。"
+  },
+  "@llmType": {
+    "name": "EmailClassificationResult",
+    "description": "メール分類の結果",
+    "properties": {
+      "isSpam": {
+        "type": "boolean",
+        "description": "スパムかどうか"
+      },
+      "confidence": {
+        "type": "number",
+        "description": "判定の確信度（0-1）"
+      },
+      "reason": {
+        "type": "string",
+        "description": "判定理由の説明"
+      },
+      "category": {
+        "type": "enum",
+        "enum": ["promotional", "phishing", "legitimate", "suspicious"],
+        "description": "詳細なカテゴリ"
+      },
+      "riskFactors": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "リスク要因のリスト"
+      }
+    }
+  },
+  "@examples": [
+    {
+      "input": {
+        "subject": "おめでとうございます！1億円が当選しました！",
+        "sender": "lottery@random-domain.xyz",
+        "body": "あなたは特別に選ばれました。賞金を受け取るには、こちらのリンクをクリックして個人情報を入力してください。"
+      },
+      "output": {
+        "isSpam": true,
+        "confidence": 0.98,
+        "reason": "典型的なフィッシング詐欺。不審な金銭的オファー、個人情報要求、怪しいドメイン",
+        "category": "phishing",
+        "riskFactors": ["金銭的オファー", "個人情報要求", "不審なドメイン", "緊急性の演出"]
+      },
+      "explanation": "明らかな詐欺メール。複数の危険な特徴を持つ"
+    },
+    {
+      "input": {
+        "subject": "明日の会議について",
+        "sender": "tanaka@company.co.jp",
+        "body": "田中です。明日の14時からの会議の議題を添付ファイルで送ります。よろしくお願いします。"
+      },
+      "output": {
+        "isSpam": false,
+        "confidence": 0.95,
+        "reason": "正規のビジネスメール。適切なドメイン、自然な文面、具体的な内容",
+        "category": "legitimate",
+        "riskFactors": []
+      },
+      "explanation": "信頼できる業務メール"
+    },
+    {
+      "input": {
+        "subject": "【限定セール】今だけ50%オフ！",
+        "sender": "sale@shop.com",
+        "body": "お得なキャンペーン実施中です。詳しくはこちらをご覧ください。"
+      },
+      "output": {
+        "isSpam": false,
+        "confidence": 0.75,
+        "reason": "プロモーションメールだが、正規の事業者からと思われる。ただし商業的内容",
+        "category": "promotional",
+        "riskFactors": ["商業的内容"]
+      },
+      "explanation": "スパムではないが、プロモーション目的のメール"
+    },
+    {
+      "input": {
+        "subject": "あなたのアカウントが停止されます",
+        "sender": "security@your-bank.com",
+        "body": "不審なアクティビティが検出されました。24時間以内に確認しないとアカウントが停止されます。こちらから確認してください: http://suspicious-link.com/verify"
+      },
+      "output": {
+        "isSpam": true,
+        "confidence": 0.92,
+        "reason": "フィッシング詐欺の可能性が高い。緊急性の演出、不審なリンク、恐怖心を煽る内容",
+        "category": "phishing",
+        "riskFactors": ["緊急性の演出", "不審なURL", "恐怖心を煽る", "送信者ドメインとリンクドメインの不一致"]
+      },
+      "explanation": "銀行を装ったフィッシング詐欺"
+    }
+  ],
+  "@validation": {
+    "llmRules": [
+      "confidenceは0から1の間であること",
+      "isSpamがtrueの場合、riskFactorsは少なくとも1つ含まれるべき",
+      "reasonは具体的で説明的であること"
+    ],
+    "strict": false
+  },
+  "input": {
+    "subject": "緊急：パスワードをリセットしてください",
+    "sender": "noreply@security-alert.net",
+    "body": "あなたのアカウントに不正アクセスの試みがありました。すぐにパスワードをリセットしてください。https://bit.ly/reset123"
+  },
+  "@reasoning": {
+    "chain": [
+      "件名に「緊急」という言葉があり、緊急性を演出",
+      "送信者のドメインが一般的なサービスと一致しない",
+      "短縮URLを使用しており、実際のリンク先が不明",
+      "不正アクセスの「試み」という曖昧な表現",
+      "これらの特徴はフィッシング詐欺の典型的なパターン"
+    ]
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "ResearchTask",
+  "@id": "example:research-task-1",
+  "@llmVersion": "0.1",
+  "name": "Multi-Step Research and Analysis",
+  "description": "複数ステップにわたるリサーチタスクの実行",
+  "@prompt": [
+    {
+      "name": "initial-analysis",
+      "role": "system",
+      "content": "あなたは技術調査の専門家です。与えられたトピックについて段階的にリサーチを行います。"
+    },
+    {
+      "name": "main-query",
+      "role": "user",
+      "content": "{{topic}}について、最新の技術動向と実用化の状況を調査してください。",
+      "variables": {
+        "topic": "全固体電池"
+      }
+    }
+  ],
+  "@llmType": {
+    "name": "ResearchReport",
+    "description": "リサーチレポートの構造",
+    "properties": {
+      "topic": {
+        "type": "string",
+        "description": "調査トピック"
+      },
+      "executiveSummary": {
+        "type": "string",
+        "description": "エグゼクティブサマリー（3-5文）"
+      },
+      "keyFindings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "significance": { "type": "string" },
+            "sources": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "description": "主要な発見事項"
+      },
+      "technicalDetails": {
+        "type": "object",
+        "description": "技術的詳細",
+        "properties": {
+          "currentState": { "type": "string" },
+          "challenges": { "type": "array", "items": { "type": "string" } },
+          "innovations": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "marketAnalysis": {
+        "type": "object",
+        "properties": {
+          "currentMarketSize": { "type": "string" },
+          "projectedGrowth": { "type": "string" },
+          "keyPlayers": { "type": "array", "items": { "type": "string" } },
+          "applications": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "timeline": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "year": { "type": "string" },
+            "milestone": { "type": "string" }
+          }
+        }
+      },
+      "futureOutlook": {
+        "type": "string",
+        "description": "将来展望"
+      },
+      "recommendations": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "推奨事項"
+      }
+    }
+  },
+  "@functions": [
+    {
+      "name": "searchTechnicalPapers",
+      "description": "技術論文を検索",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "検索クエリ" },
+          "yearFrom": { "type": "number", "description": "開始年" },
+          "yearTo": { "type": "number", "description": "終了年" },
+          "maxResults": { "type": "number", "default": 10 }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "getMarketData",
+      "description": "市場データを取得",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "industry": { "type": "string", "description": "業界名" },
+          "metric": {
+            "type": "string",
+            "enum": ["market-size", "growth-rate", "key-players", "forecast"],
+            "description": "取得するメトリクス"
+          },
+          "region": {
+            "type": "string",
+            "enum": ["global", "north-america", "europe", "asia", "japan"],
+            "default": "global"
+          }
+        },
+        "required": ["industry", "metric"]
+      }
+    },
+    {
+      "name": "analyzeTrends",
+      "description": "トレンドを分析",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "type": "object" },
+            "description": "分析するデータポイント"
+          },
+          "analysisType": {
+            "type": "string",
+            "enum": ["temporal", "comparative", "predictive"]
+          }
+        },
+        "required": ["data", "analysisType"]
+      }
+    }
+  ],
+  "@reasoning": {
+    "chain": [
+      "Step 1: トピックの基本情報を収集",
+      "Step 2: 最新の技術論文を検索して動向を把握",
+      "Step 3: 市場データを取得して実用化状況を確認",
+      "Step 4: トレンド分析で将来予測を行う",
+      "Step 5: 全情報を統合してレポートを作成"
+    ],
+    "explanation": "段階的に情報を収集・分析し、包括的なレポートを生成する"
+  },
+  "@examples": [
+    {
+      "input": {
+        "topic": "量子コンピュータ"
+      },
+      "output": {
+        "topic": "量子コンピュータ",
+        "executiveSummary": "量子コンピュータは量子力学の原理を利用した次世代コンピューティング技術。IBMやGoogleなどが実機を開発中で、特定の問題で古典コンピュータを凌駕する性能を実証。",
+        "keyFindings": [
+          {
+            "title": "量子超越性の実証",
+            "description": "Googleが2019年に量子超越性を実証",
+            "significance": "量子コンピュータの実用可能性を示す重要なマイルストーン",
+            "sources": ["Nature 2019"]
+          }
+        ],
+        "technicalDetails": {
+          "currentState": "50-100量子ビット程度の実機が稼働中",
+          "challenges": ["量子エラー訂正", "デコヒーレンス", "スケーラビリティ"],
+          "innovations": ["超伝導量子ビット", "イオントラップ", "トポロジカル量子ビット"]
+        },
+        "marketAnalysis": {
+          "currentMarketSize": "約5億ドル（2024年）",
+          "projectedGrowth": "2030年までに100億ドル超",
+          "keyPlayers": ["IBM", "Google", "IonQ", "Rigetti"],
+          "applications": ["創薬", "暗号解読", "最適化問題", "機械学習"]
+        },
+        "timeline": [
+          { "year": "2019", "milestone": "量子超越性実証" },
+          { "year": "2023", "milestone": "エラー訂正の進展" },
+          { "year": "2025-2030", "milestone": "実用的応用の拡大予測" }
+        ],
+        "futureOutlook": "今後5-10年で特定領域での実用化が進む見込み。汎用量子コンピュータの実現は2030年代以降。",
+        "recommendations": [
+          "基礎研究への継続的投資",
+          "量子ソフトウェアエンジニアの育成",
+          "産学連携の強化"
+        ]
+      },
+      "explanation": "構造化されたリサーチレポートの例"
+    }
+  ],
+  "@validation": {
+    "llmRules": [
+      "executiveSummaryは簡潔で要点を押さえていること",
+      "keyFindingsは最低2つ以上含まれること",
+      "technicalDetailsの各項目は具体的であること",
+      "futureOutlookは根拠に基づいた予測であること",
+      "recommendationsは実行可能な提案であること"
+    ],
+    "strict": false
+  },
+  "@memory": {
+    "conversationId": "research-session-001",
+    "relevantContext": "技術レポート作成プロジェクト。経営層向けの分かりやすい内容が求められる。",
+    "history": []
+  },
+  "@security": {
+    "allowedFunctions": ["searchTechnicalPapers", "getMarketData", "analyzeTrends"],
+    "maxTokens": 2000,
+    "timeout": 120,
+    "sandbox": true
+  }
+}

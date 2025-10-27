@@ -1,0 +1,190 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "ProductAnalysis",
+  "@id": "example:battery-analysis-1",
+  "@llmVersion": "0.1",
+  "name": "Battery Product Analysis",
+  "description": "電池製品のレビューを分析し、性能評価を行う",
+  "@prompt": {
+    "role": "system",
+    "content": "あなたは電池・バッテリー製品の専門家です。製品レビューを分析し、技術的な観点から評価してください。"
+  },
+  "@llmType": {
+    "name": "BatteryAnalysisResult",
+    "description": "電池製品の分析結果",
+    "properties": {
+      "overallRating": {
+        "type": "number",
+        "description": "総合評価（1-5）"
+      },
+      "performanceScore": {
+        "type": "object",
+        "description": "各性能指標のスコア",
+        "properties": {
+          "capacity": { "type": "number", "description": "容量・持続時間（1-5）" },
+          "chargingSpeed": { "type": "number", "description": "充電速度（1-5）" },
+          "durability": { "type": "number", "description": "耐久性（1-5）" },
+          "safetyFeatures": { "type": "number", "description": "安全性（1-5）" }
+        }
+      },
+      "pros": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "長所のリスト"
+      },
+      "cons": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "短所のリスト"
+      },
+      "technicalInsights": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "技術的な洞察"
+      },
+      "recommendation": {
+        "type": "string",
+        "description": "推奨される用途や対象ユーザー"
+      },
+      "concerns": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "懸念事項や注意点"
+      }
+    }
+  },
+  "@examples": [
+    {
+      "input": {
+        "productName": "SuperCharge Pro 20000mAh",
+        "reviews": [
+          "充電が速くて助かります。2時間でフル充電できました。",
+          "重いのが難点ですが、その分容量が大きいので仕方ないかな。",
+          "3ヶ月使っていますが、まだ劣化は感じません。"
+        ]
+      },
+      "output": {
+        "overallRating": 4.2,
+        "performanceScore": {
+          "capacity": 5,
+          "chargingSpeed": 5,
+          "durability": 4,
+          "safetyFeatures": 4
+        },
+        "pros": [
+          "高速充電に対応（2時間でフル充電）",
+          "大容量20000mAh",
+          "初期の耐久性は良好"
+        ],
+        "cons": [
+          "重量が重い（容量とのトレードオフ）"
+        ],
+        "technicalInsights": [
+          "20000mAhで2時間充電は10A入力をサポートしている可能性",
+          "3ヶ月で劣化なしは適切な充電管理回路を示唆"
+        ],
+        "recommendation": "頻繁に持ち運ばず、自宅やオフィスでの使用に適している。大容量を必要とするユーザー向け。",
+        "concerns": [
+          "長期使用での耐久性は要観察",
+          "重量のため携帯性に課題"
+        ]
+      }
+    }
+  ],
+  "@validation": {
+    "llmRules": [
+      "overallRatingは1から5の範囲であること",
+      "performanceScoreの各値も1から5の範囲であること",
+      "prosとconsは共に最低1つずつ含まれるべき",
+      "technicalInsightsは技術的根拠に基づいた内容であること"
+    ],
+    "strict": false
+  },
+  "input": {
+    "productName": "UltraCell Li-Po 5000mAh",
+    "category": "スマートフォン用モバイルバッテリー",
+    "specifications": {
+      "capacity": "5000mAh",
+      "type": "Lithium Polymer",
+      "input": "5V/2A",
+      "output": "5V/2.4A",
+      "weight": "120g",
+      "dimensions": "120x60x15mm"
+    },
+    "reviews": [
+      "軽くて持ち運びやすい！毎日カバンに入れています。",
+      "iPhoneを2回フル充電できました。十分な容量です。",
+      "充電中に少し熱くなるのが気になります。",
+      "半年使っていますが、充電できる回数が減ってきた気がします。",
+      "価格の割には良い製品だと思います。",
+      "USBポートが1つしかないのが不便。"
+    ],
+    "averageUserRating": 3.8
+  },
+  "@functions": [
+    {
+      "name": "calculateChargeCycles",
+      "description": "バッテリーの理論的な充電サイクル数を計算",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "number",
+            "description": "バッテリー容量（mAh）"
+          },
+          "deviceCapacity": {
+            "type": "number",
+            "description": "充電対象デバイスのバッテリー容量（mAh）"
+          },
+          "efficiency": {
+            "type": "number",
+            "description": "変換効率（0-1、デフォルト0.85）",
+            "default": 0.85
+          }
+        },
+        "required": ["capacity", "deviceCapacity"]
+      }
+    },
+    {
+      "name": "estimateChargingTime",
+      "description": "充電にかかる時間を推定",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "number",
+            "description": "バッテリー容量（mAh）"
+          },
+          "inputCurrent": {
+            "type": "number",
+            "description": "入力電流（A）"
+          },
+          "currentLevel": {
+            "type": "number",
+            "description": "現在の充電レベル（0-100%）",
+            "default": 0
+          }
+        },
+        "required": ["capacity", "inputCurrent"]
+      }
+    }
+  ],
+  "@security": {
+    "allowedFunctions": ["calculateChargeCycles", "estimateChargingTime"],
+    "maxTokens": 800,
+    "timeout": 45
+  },
+  "@reasoning": {
+    "chain": [
+      "レビューから主要な評価ポイントを抽出",
+      "技術仕様と実際の使用感を照合",
+      "容量、重量、出力のバランスを評価",
+      "長期使用での劣化傾向を考慮",
+      "価格対性能比を考慮した総合評価を導出"
+    ]
+  },
+  "@memory": {
+    "conversationId": "battery-review-session-001",
+    "relevantContext": "ユーザーは複数のモバイルバッテリーを比較検討中。携帯性と容量のバランスを重視。"
+  }
+}

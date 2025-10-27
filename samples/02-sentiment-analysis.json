@@ -1,0 +1,67 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "SentimentAnalysis",
+  "@id": "example:sentiment-1",
+  "@llmVersion": "0.1",
+  "name": "Sentiment Analysis with Type System",
+  "description": "Analyzes sentiment and returns structured data according to @llmType",
+  "@prompt": {
+    "role": "system",
+    "content": "あなたは感情分析の専門家です。与えられたテキストの感情を分析し、指定された形式で結果を返してください。"
+  },
+  "@llmType": {
+    "name": "SentimentResult",
+    "description": "感情分析の結果",
+    "properties": {
+      "sentiment": {
+        "type": "enum",
+        "enum": ["positive", "neutral", "negative"],
+        "description": "全体的な感情"
+      },
+      "score": {
+        "type": "number",
+        "description": "確信度スコア（0-1の範囲）"
+      },
+      "keywords": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "感情を示すキーワード"
+      },
+      "summary": {
+        "type": "string",
+        "description": "分析結果の簡潔な説明"
+      }
+    }
+  },
+  "@validation": {
+    "llmRules": [
+      "scoreは0から1の間の数値であること",
+      "sentimentが'positive'の場合、scoreは0.6以上であるべき",
+      "keywordsは最低1つ、最大5つであること"
+    ],
+    "strict": false
+  },
+  "input": {
+    "text": "この製品は本当に素晴らしいです！期待以上の性能で、デザインも美しく、使いやすさも抜群です。買って大正解でした。"
+  },
+  "@examples": [
+    {
+      "input": { "text": "最悪の買い物でした。すぐ壊れました。" },
+      "output": {
+        "sentiment": "negative",
+        "score": 0.9,
+        "keywords": ["最悪", "壊れた"],
+        "summary": "非常にネガティブな評価。製品の品質に大きな不満"
+      }
+    },
+    {
+      "input": { "text": "普通の製品です。可もなく不可もなく。" },
+      "output": {
+        "sentiment": "neutral",
+        "score": 0.8,
+        "keywords": ["普通", "可もなく不可もなく"],
+        "summary": "中立的な評価。特に際立った特徴なし"
+      }
+    }
+  ]
+}

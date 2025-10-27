@@ -1,0 +1,19 @@
+{
+  "@context": "https://llm-ld.org/v1/context",
+  "@type": "TextGeneration",
+  "@id": "example:text-gen-1",
+  "@llmVersion": "0.1",
+  "name": "Basic Text Generation",
+  "description": "Simple example of generating text with a template variable",
+  "@prompt": {
+    "role": "user",
+    "content": "{{topic}}について、初心者向けに3文で説明してください。",
+    "variables": {
+      "topic": "量子コンピュータ"
+    }
+  },
+  "@security": {
+    "maxTokens": 300,
+    "timeout": 30
+  }
+}
